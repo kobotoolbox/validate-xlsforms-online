@@ -4,15 +4,17 @@ Validate XLSForms Online is a Django-based web application that uses pyxform to 
 # Run locally
 
 ## Install requirements
-* Python 3
+* [uv](https://docs.astral.sh/uv/), which installs Python 3.13 if needed
 * Java 17 or newer (the Docker image uses Java 25)
 
 ```
-pip install --requirement requirements.txt
+uv sync
 export DJANGO_SECRET_KEY=<secret value>
 export DJANGO_TMP_HOME=<location for converted Forms>  # or DJANGO_S3_BUCKET, see Storage
-python3 manage.py runserver
+uv run manage.py runserver
 ```
+
+Dependencies are declared in `pyproject.toml` and pinned, along with everything they depend on, in `uv.lock`. To change one, run `uv add <package>==<version>` (or `uv lock --upgrade-package <package>`) and commit both files.
 
 # Run in Docker
 ```
