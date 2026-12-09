@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+from urllib.parse import urlsplit
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -140,8 +141,20 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'static')
 
+# Enketo Express instance used for "Preview in browser", e.g.
+# https://enketo.example.org (include any base path). Previewing by URL needs
+# no credentials, but Enketo fetches the XForm from the user's browser, so the
+# Enketo origin is added to the CORS allowlist below. If unset, the preview
+# button is hidden.
+ENKETO_URL = os.getenv('DJANGO_ENKETO_URL', '').strip().rstrip('/')
+
 # SECURITY WARNING: don't run with CORS_ALLOWED_ORIGIN = * in production!
 CORS_ALLOWED_ORIGIN = os.getenv('DJANGO_CORS_ALLOWED_ORIGIN', '')
+if ENKETO_URL:
+    _enketo = urlsplit(ENKETO_URL)
+    CORS_ALLOWED_ORIGIN = ','.join(
+        filter(None, [CORS_ALLOWED_ORIGIN, f'{_enketo.scheme}://{_enketo.netloc}'])
+    )
 
 # Deployment-specific branding, legal links and analytics. Everything is
 # optional; anything left unset is simply omitted from the page.
