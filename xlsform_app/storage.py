@@ -52,19 +52,26 @@ def _publish_local(request, directory, paths):
 
 
 @cache
-def _s3_client():
+def _s3_client(endpoint_url):
     import boto3
     from botocore.config import Config
 
+    # AWS: virtual-hosted URLs (https://<bucket>.s3.<region>.amazonaws.com/).
+    # Other S3-compatible servers: path-style URLs (<endpoint>/<bucket>/).
+    addressing_style = 'path' if endpoint_url else 'virtual'
     return boto3.client(
         's3',
+        endpoint_url=endpoint_url or None,
         region_name=settings.S3_REGION or None,
-        config=Config(signature_version='s3v4', s3={'addressing_style': 'virtual'}),
+        config=Config(signature_version='s3v4', s3={'addressing_style': addressing_style}),
     )
 
 
 def _publish_s3(directory, paths):
-    client = _s3_client()
+    client = _s3_client(settings.S3_ENDPOINT_URL)
+    # Signatures cover the host, so links are signed for the endpoint that
+    # browsers use, which may differ from the one the app uploads to.
+    signer = _s3_client(settings.S3_PUBLIC_ENDPOINT_URL or settings.S3_ENDPOINT_URL)
     urls = {}
     for path in paths:
         name = os.path.basename(path)
@@ -77,7 +84,7 @@ def _publish_s3(directory, paths):
                 ContentType=content_type(name),
                 ContentDisposition=content_disposition(name),
             )
-        urls[name] = client.generate_presigned_url(
+        urls[name] = signer.generate_presigned_url(
             'get_object',
             Params={'Bucket': settings.S3_BUCKET, 'Key': key},
             ExpiresIn=settings.S3_URL_EXPIRY,

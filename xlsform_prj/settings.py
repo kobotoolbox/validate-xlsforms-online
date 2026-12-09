@@ -143,6 +143,10 @@ CLOUDFLARE_ANALYTICS_TOKEN = os.getenv('DJANGO_CLOUDFLARE_ANALYTICS_TOKEN', '').
 S3_BUCKET = os.getenv('DJANGO_S3_BUCKET', '').strip()
 # Region of the bucket; falls back to AWS_REGION / AWS_DEFAULT_REGION.
 S3_REGION = os.getenv('DJANGO_S3_REGION', '').strip()
+# For S3-compatible servers (e.g. Garage, MinIO): the endpoint the app uploads
+# to, and optionally a different one that browsers reach it at.
+S3_ENDPOINT_URL = os.getenv('DJANGO_S3_ENDPOINT_URL', '').strip()
+S3_PUBLIC_ENDPOINT_URL = os.getenv('DJANGO_S3_PUBLIC_ENDPOINT_URL', '').strip()
 # Lifetime of download and preview links, in seconds (default 24 hours). A link
 # also stops working when the credentials that signed it expire.
 S3_URL_EXPIRY = int(os.getenv('DJANGO_S3_URL_EXPIRY', '') or 24 * 60 * 60)
