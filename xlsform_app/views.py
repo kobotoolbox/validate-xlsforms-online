@@ -19,7 +19,6 @@ from pyxform.xls2json_backends import sheet_to_csv
 from pyxform.validators import odk_validate
 
 DJANGO_TMP_HOME = os.environ['DJANGO_TMP_HOME']
-DJANGO_PERSISTENT_HOME = os.environ['DJANGO_PERSISTENT_HOME']
 
 class UploadFileForm(forms.Form):
     file = forms.FileField()
@@ -53,9 +52,6 @@ def copy_file(directory, file_path):
 
 
 def convert_xlsform(file, baseDownloadUrl):
-    error = None
-    warnings = None
-
     filename, ext = os.path.splitext(file.name)
 
     filename = clean_name(filename)
@@ -66,18 +62,24 @@ def convert_xlsform(file, baseDownloadUrl):
     #Make a randomly generated directory to prevent name collisions
     dir_uuid = uuid.uuid4().hex
     temp_dir = tempfile.mkdtemp(prefix=dir_uuid, dir=DJANGO_TMP_HOME)
-    relpath_itemsets_csv = None
 
-    permanent_dir = os.path.join(DJANGO_PERSISTENT_HOME, dir_uuid)
-    if not (os.access(permanent_dir, os.F_OK)):
-        os.makedirs(permanent_dir)
+    # The upload itself is only needed during conversion; it is never kept.
+    with tempfile.TemporaryDirectory() as work_dir:
+        return _convert(file, filename, ext, work_dir, temp_dir, baseDownloadUrl)
+
+
+def _convert(file, filename, ext, work_dir, temp_dir, baseDownloadUrl):
+    error = None
+    warnings = None
+    relpath = None
+    relpath_itemsets_csv = None
 
     try:
         if ext == '.xml':
-            permanent_file_path = handle_uploaded_file(file, permanent_dir)
+            upload_path = handle_uploaded_file(file, work_dir)
 
             # We need to copy the file to temp_dir so that it can be served via `download()`
-            xml_path = copy_file(temp_dir, permanent_file_path)
+            xml_path = copy_file(temp_dir, upload_path)
             relpath = os.path.relpath(xml_path, DJANGO_TMP_HOME)
             warnings = odk_validate.check_xform(xml_path)
         else:
@@ -89,7 +91,7 @@ def convert_xlsform(file, baseDownloadUrl):
             fo.close()
 
             #TODO: use the file object directly
-            xls_path = handle_uploaded_file(file, permanent_dir)
+            xls_path = handle_uploaded_file(file, work_dir)
 
             warnings = []
             json_survey = xls2json.parse_file_to_json(xls_path, warnings=warnings)

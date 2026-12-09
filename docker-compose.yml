@@ -10,7 +10,6 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - /srv/django/tmp_home:/srv/django/tmp_home
-      - /srv/django/persistent_home:/srv/django/persistent_home
       - /srv/nginx/static:/usr/src/app/static
     restart: always
     init: true
