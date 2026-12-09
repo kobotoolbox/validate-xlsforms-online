@@ -1,6 +1,6 @@
 services:
-  xlsform-online:
-    image: xlsform-online:latest
+  validate-xlsforms-online:
+    image: validate-xlsforms-online:latest
     build:
       context: .
       dockerfile: Dockerfile

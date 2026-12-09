@@ -1,5 +1,5 @@
 # Overview
-XLSForm Online is a Django-based web application that uses pyxform to convert a XLSForm to an ODK XForm and shows the preview of the Form in Enketo Express.
+Validate XLSForms Online is a Django-based web application that uses pyxform to convert an XLSForm to an ODK XForm, checks it with ODK Validate, and shows a preview of the form in Enketo Express.
 
 # Run locally
 
@@ -16,11 +16,11 @@ python3 manage.py runserver
 
 # Run in Docker
 ```
-docker build --tag xlsform-online .
-docker run --detach --publish 5001:80 xlsform-online
+docker build --tag validate-xlsforms-online .
+docker run --detach --publish 5001:80 validate-xlsforms-online
 export DJANGO_SECRET_KEY=<secret value>
 export DJANGO_TMP_HOME=<location for converted Forms>
-docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home -p 8000:8000 xlsform-online
+docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home -p 8000:8000 validate-xlsforms-online
 ```
 
 # Storage
@@ -45,7 +45,7 @@ Credentials come from the usual AWS sources (instance profile, ECS task role, en
 Set up the bucket with the AWS CLI:
 
 ```sh
-BUCKET=xlsform-online-example
+BUCKET=validate-xlsforms-online-example
 REGION=eu-west-1
 ENKETO_ORIGIN=https://enketo.example.org   # scheme and host of DJANGO_ENKETO_URL
 
@@ -83,8 +83,8 @@ aws s3api put-bucket-cors --bucket "$BUCKET" \
 The app needs to upload objects and to sign links for reading them:
 
 ```sh
-ROLE=xlsform-online   # the instance profile's or task's IAM role
-aws iam put-role-policy --role-name "$ROLE" --policy-name xlsform-online-s3 \
+ROLE=validate-xlsforms-online   # the instance profile's or task's IAM role
+aws iam put-role-policy --role-name "$ROLE" --policy-name validate-xlsforms-online-s3 \
     --policy-document "{
       \"Version\": \"2012-10-17\",
       \"Statement\": [{
@@ -125,6 +125,10 @@ Set `DJANGO_ENKETO_URL` to an Enketo Express base URL (e.g. `https://enketo.exam
 
 These optional environment variables customize the page. Anything left unset is omitted.
 
-* `DJANGO_SITE_TITLE`: page title; defaults to `XLSForm Online`.
+* `DJANGO_SITE_TITLE`: page title; defaults to `Validate XLSForms Online`.
 * `DJANGO_TERMS_OF_SERVICE_URL`, `DJANGO_PRIVACY_POLICY_URL`: linked from a footer ("By using this web app, you agree to our..."). The footer is shown only if at least one is set.
 * `DJANGO_CLOUDFLARE_ANALYTICS_TOKEN`: Cloudflare Web Analytics site token. The Cloudflare beacon script is loaded only when this is set.
+
+# Credits
+
+Based upon https://github.com/getodk/xlsform-online.

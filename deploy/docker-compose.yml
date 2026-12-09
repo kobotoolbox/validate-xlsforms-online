@@ -1,6 +1,6 @@
-# XLSForm Online with its own Enketo (for previews) and Garage (S3-compatible
+# Validate XLSForms Online with its own Enketo (for previews) and Garage (S3-compatible
 # storage for converted forms), behind Caddy (TLS). See README.md.
-name: xlsform-online
+name: validate-xlsforms-online
 
 services:
   caddy:
@@ -54,7 +54,7 @@ services:
     environment:
       # Only preview-by-URL (/preview?form=...) is used. The linked server and
       # API key are required settings; nothing here uses Enketo's API.
-      ENKETO_LINKED_FORM_AND_DATA_SERVER_NAME: XLSForm Online
+      ENKETO_LINKED_FORM_AND_DATA_SERVER_NAME: Validate XLSForms Online
       ENKETO_LINKED_FORM_AND_DATA_SERVER_SERVER_URL: ${XLSFORM_HOST}
       ENKETO_LINKED_FORM_AND_DATA_SERVER_API_KEY: ${ENKETO_API_KEY:?run setup.sh to generate secrets}
       ENKETO_ENCRYPTION_KEY: ${ENKETO_ENCRYPTION_KEY:?run setup.sh to generate secrets}

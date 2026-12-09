@@ -131,7 +131,7 @@ if ENKETO_URL:
 
 # Deployment-specific branding, legal links and analytics. Everything is
 # optional; anything left unset is simply omitted from the page.
-SITE_TITLE = os.getenv('DJANGO_SITE_TITLE', '').strip() or 'XLSForm Online'
+SITE_TITLE = os.getenv('DJANGO_SITE_TITLE', '').strip() or 'Validate XLSForms Online'
 TERMS_OF_SERVICE_URL = os.getenv('DJANGO_TERMS_OF_SERVICE_URL', '').strip()
 PRIVACY_POLICY_URL = os.getenv('DJANGO_PRIVACY_POLICY_URL', '').strip()
 # Cloudflare Web Analytics site token. The beacon script is only loaded when set.

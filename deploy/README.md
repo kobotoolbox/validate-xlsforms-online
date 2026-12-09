@@ -1,6 +1,6 @@
 # Standalone deployment
 
-A Docker Compose stack that runs XLSForm Online with everything it needs on one machine:
+A Docker Compose stack that runs Validate XLSForms Online with everything it needs on one machine:
 
 | Service | Image | Role |
 |---|---|---|

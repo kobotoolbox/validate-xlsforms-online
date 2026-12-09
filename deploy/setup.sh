@@ -102,4 +102,4 @@ EOF
 echo "Starting the stack..."
 docker compose up -d
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
-echo "XLSForm Online: https://$XLSFORM_HOST/"
+echo "Validate XLSForms Online: https://$XLSFORM_HOST/"
