@@ -1,0 +1,26 @@
+# Hostnames come from .env (see docker-compose.yml). With public DNS records
+# pointing here, Caddy obtains certificates automatically; *.localhost
+# hostnames get certificates from Caddy's own local CA.
+
+{$XLSFORM_HOST} {
+	# Converted forms live in Garage and are linked with presigned URLs of the
+	# form https://{$XLSFORM_HOST}/{$S3_BUCKET}/<key>?X-Amz-.... Garage checks
+	# the signature (which covers this Host header) and answers CORS for
+	# Enketo. Only reads are let through; the app uploads to garage:3900.
+	@files path /{$S3_BUCKET}/*
+	handle @files {
+		@read method GET HEAD OPTIONS
+		handle @read {
+			reverse_proxy garage:3900
+		}
+		respond 405
+	}
+
+	handle {
+		reverse_proxy xlsform:8000
+	}
+}
+
+{$ENKETO_HOST} {
+	reverse_proxy enketo:8005
+}

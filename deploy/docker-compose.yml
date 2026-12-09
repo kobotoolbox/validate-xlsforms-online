@@ -1,0 +1,112 @@
+# XLSForm Online with its own Enketo (for previews) and Garage (S3-compatible
+# storage for converted forms), behind Caddy (TLS). See README.md.
+name: xlsform-online
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      XLSFORM_HOST: ${XLSFORM_HOST:?set XLSFORM_HOST in .env}
+      ENKETO_HOST: ${ENKETO_HOST:?set ENKETO_HOST in .env}
+      S3_BUCKET: ${S3_BUCKET:-xlsform-files}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - xlsform
+      - enketo
+      - garage
+
+  xlsform:
+    build: ..
+    restart: unless-stopped
+    init: true
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run setup.sh to generate secrets}
+      DJANGO_ALLOWED_HOSTS: ${XLSFORM_HOST}
+      DJANGO_ENKETO_URL: https://${ENKETO_HOST}
+      DJANGO_S3_BUCKET: ${S3_BUCKET:-xlsform-files}
+      DJANGO_S3_REGION: garage
+      DJANGO_S3_ENDPOINT_URL: http://garage:3900
+      # Links go through Caddy, which proxies /<bucket>/ on this host to Garage.
+      DJANGO_S3_PUBLIC_ENDPOINT_URL: https://${XLSFORM_HOST}
+      DJANGO_S3_URL_EXPIRY: ${S3_URL_EXPIRY:-86400}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?run setup.sh to generate secrets}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?run setup.sh to generate secrets}
+      # Only Caddy can reach the app, so trust its X-Forwarded-Proto.
+      FORWARDED_ALLOW_IPS: "*"
+      DJANGO_SITE_TITLE: ${DJANGO_SITE_TITLE:-}
+      DJANGO_TERMS_OF_SERVICE_URL: ${DJANGO_TERMS_OF_SERVICE_URL:-}
+      DJANGO_PRIVACY_POLICY_URL: ${DJANGO_PRIVACY_POLICY_URL:-}
+      DJANGO_CLOUDFLARE_ANALYTICS_TOKEN: ${DJANGO_CLOUDFLARE_ANALYTICS_TOKEN:-}
+    depends_on:
+      - garage
+
+  enketo:
+    image: ${ENKETO_IMAGE:-ghcr.io/kobotoolbox/ee-extra-widgets:latest}
+    restart: unless-stopped
+    environment:
+      # Only preview-by-URL (/preview?form=...) is used. The linked server and
+      # API key are required settings; nothing here uses Enketo's API.
+      ENKETO_LINKED_FORM_AND_DATA_SERVER_NAME: XLSForm Online
+      ENKETO_LINKED_FORM_AND_DATA_SERVER_SERVER_URL: ${XLSFORM_HOST}
+      ENKETO_LINKED_FORM_AND_DATA_SERVER_API_KEY: ${ENKETO_API_KEY:?run setup.sh to generate secrets}
+      ENKETO_ENCRYPTION_KEY: ${ENKETO_ENCRYPTION_KEY:?run setup.sh to generate secrets}
+      ENKETO_LESS_SECURE_ENCRYPTION_KEY: ${ENKETO_LESS_SECURE_ENCRYPTION_KEY:?run setup.sh to generate secrets}
+      # Enketo defaults to one worker per CPU; previews need few.
+      ENKETO_MAX_PROCESSES: ${ENKETO_MAX_PROCESSES:-2}
+      ENKETO_REDIS_MAIN_URL: redis://redis-main:6379
+      ENKETO_REDIS_CACHE_URL: redis://redis-cache:6379
+      # Enketo's default policy plus connect-src for fetching XForms from this
+      # stack's XLSForm host, and img-src for the default OpenStreetMap tiles.
+      ENKETO_CSP_ENABLED: "true"
+      ENKETO_CSP_VALUE: >-
+        default-src 'self' blob:;
+        connect-src 'self' blob: https://${XLSFORM_HOST};
+        script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:;
+        style-src 'self' 'unsafe-inline' data:;
+        img-src 'self' data: blob: https://tile.openstreetmap.org
+    depends_on:
+      - redis-main
+      - redis-cache
+
+  redis-main:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_main:/data
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?run setup.sh to generate secrets}
+      RUST_LOG: ${GARAGE_LOG:-garage=info}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caddy_data:
+  caddy_config:
+  redis_main:
+  garage_meta:
+  garage_data:

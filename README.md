@@ -37,6 +37,8 @@ Set `DJANGO_S3_BUCKET`. Converted files are uploaded to the bucket and linked wi
 * `DJANGO_S3_ENDPOINT_URL`: for S3-compatible servers such as Garage or MinIO, the endpoint the app uploads to, e.g. `http://garage:3900`. Path-style URLs are used when this is set.
 * `DJANGO_S3_PUBLIC_ENDPOINT_URL`: the endpoint browsers reach the same server at, if different, e.g. `https://xlsform.example.org`. Links are signed for this endpoint, so a reverse proxy in front of it must pass the `Host` header through unchanged.
 
+[`deploy/`](deploy/README.md) runs a complete single-machine stack with Garage, Enketo and Caddy.
+
 
 Credentials come from the usual AWS sources (instance profile, ECS task role, environment). A presigned URL signed with temporary credentials, such as an instance profile's or task role's, stops working when those credentials expire, even if `DJANGO_S3_URL_EXPIRY` has not passed. That can be well under 24 hours, which is fine for links people use right after converting.
 
