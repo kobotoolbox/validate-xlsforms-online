@@ -28,3 +28,10 @@ docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home
 # CORS
 
 If you want to call `api/xlsform` from another application, please set the `DJANGO_CORS_ALLOWED_ORIGIN` environemnt variable, you can provide comma separated list for allowed origins e.g. `https://staging.enketo.getodk.org, http://localhost:5173`.
+# Branding, legal links and analytics
+
+These optional environment variables customize the page. Anything left unset is omitted.
+
+* `DJANGO_SITE_TITLE`: page title; defaults to `XLSForm Online`.
+* `DJANGO_TERMS_OF_SERVICE_URL`, `DJANGO_PRIVACY_POLICY_URL`: linked from a footer ("By using this web app, you agree to our..."). The footer is shown only if at least one is set.
+* `DJANGO_CLOUDFLARE_ANALYTICS_TOKEN`: Cloudflare Web Analytics site token. The Cloudflare beacon script is loaded only when this is set.

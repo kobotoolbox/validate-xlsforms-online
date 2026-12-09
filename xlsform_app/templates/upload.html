@@ -2,7 +2,7 @@
 <html>
 <head>
 	<meta charset="utf-8">
-	<title>ODK XLSForm Online</title>
+	<title>{{ site_title }}</title>
 	<!-- Bootstrap CSS Toolkit styles -->
 	<link rel="stylesheet" href="/static/css/bootstrap.min.css">
 	<style type="text/css">
@@ -60,7 +60,14 @@ $(document).ready(function() {
 
 <div id="output">
 </div>
-<p class="footer">By using this web app, you agree to our <a href="https://getodk.org/legal/tos.html" target="_blank">Terms of Service</a> and <a href="https://getodk.org/legal/privacy.html" target="_blank">Privacy Policy</a>.</p>
-<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e9bb5d6f0a5242ce9412936ec887ff18"}'></script>
+{% if terms_of_service_url or privacy_policy_url %}
+<p class="footer">By using this web app, you agree to our
+	{% if terms_of_service_url %}<a href="{{ terms_of_service_url }}" target="_blank">Terms of Service</a>{% endif %}
+	{% if terms_of_service_url and privacy_policy_url %}and{% endif %}
+	{% if privacy_policy_url %}<a href="{{ privacy_policy_url }}" target="_blank">Privacy Policy</a>{% endif %}.</p>
+{% endif %}
+{% if cloudflare_beacon %}
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{{ cloudflare_beacon }}"></script>
+{% endif %}
 </body>
 </html>

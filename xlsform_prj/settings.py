@@ -64,6 +64,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'xlsform_app.context_processors.deployment',
             ],
         },
     },
@@ -141,3 +142,11 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'static')
 
 # SECURITY WARNING: don't run with CORS_ALLOWED_ORIGIN = * in production!
 CORS_ALLOWED_ORIGIN = os.getenv('DJANGO_CORS_ALLOWED_ORIGIN', '')
+
+# Deployment-specific branding, legal links and analytics. Everything is
+# optional; anything left unset is simply omitted from the page.
+SITE_TITLE = os.getenv('DJANGO_SITE_TITLE', '').strip() or 'XLSForm Online'
+TERMS_OF_SERVICE_URL = os.getenv('DJANGO_TERMS_OF_SERVICE_URL', '').strip()
+PRIVACY_POLICY_URL = os.getenv('DJANGO_PRIVACY_POLICY_URL', '').strip()
+# Cloudflare Web Analytics site token. The beacon script is only loaded when set.
+CLOUDFLARE_ANALYTICS_TOKEN = os.getenv('DJANGO_CLOUDFLARE_ANALYTICS_TOKEN', '').strip()
