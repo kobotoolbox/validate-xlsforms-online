@@ -2,3 +2,4 @@ Django==5.2.20
 pyxform@git+https://github.com/xlsform/pyxform@master
 gunicorn==23.0.0
 boto3==1.44.21
+whitenoise==6.12.0

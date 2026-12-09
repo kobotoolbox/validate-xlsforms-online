@@ -9,6 +9,7 @@ WORKDIR /usr/src/app
 RUN apk --update --no-cache add openjdk17-jre-headless
 COPY --from=build /usr/local /usr/local
 COPY . .
+RUN DJANGO_SECRET_KEY=collectstatic DJANGO_TMP_HOME=/tmp python manage.py collectstatic --noinput
 EXPOSE 8000
 VOLUME ["/tmp_home"]
 ENV DJANGO_TMP_HOME="/tmp_home"
