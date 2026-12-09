@@ -1,12 +1,8 @@
 # Create your views here.
 from django.http import HttpResponse
-from django.http import JsonResponse
-from django.http import HttpResponseBadRequest
-from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
 from django import forms
 from django.conf import settings
-from enum import Enum
 import shutil
 
 import tempfile
@@ -28,23 +24,16 @@ DJANGO_PERSISTENT_HOME = os.environ['DJANGO_PERSISTENT_HOME']
 class UploadFileForm(forms.Form):
     file = forms.FileField()
 
-class PreviewTarget(Enum):
-    WEB_FORMS = 'web-forms'
-    ENKETO = 'enketo'
-
 def clean_name(name):
 
     # name will be used in a URL and # and , aren't valid characters
     return re.sub("#|,","", name)
 
 def append_cors_headers(request, response):
-    allowed_origin = settings.CORS_ALLOWED_ORIGIN
-    if(allowed_origin):
-        origin_list = [item.strip() for item in allowed_origin.split(",")]
-        request_origin = request.META.get('HTTP_ORIGIN')
-        if(request_origin in origin_list):
-            response["Access-Control-Allow-Origin"] = request_origin
-            response["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    request_origin = request.META.get('HTTP_ORIGIN')
+    if request_origin and request_origin in settings.CORS_ALLOWED_ORIGINS:
+        response["Access-Control-Allow-Origin"] = request_origin
+        response["Access-Control-Allow-Methods"] = "GET"
 
 def handle_uploaded_file(file, directory): 
     
@@ -63,7 +52,7 @@ def copy_file(directory, file_path):
     return shutil.copy(file_path, directory)
 
 
-def convert_xlsform(file, baseDownloadUrl, preview_target):
+def convert_xlsform(file, baseDownloadUrl):
     error = None
     warnings = None
 
@@ -79,9 +68,7 @@ def convert_xlsform(file, baseDownloadUrl, preview_target):
     temp_dir = tempfile.mkdtemp(prefix=dir_uuid, dir=DJANGO_TMP_HOME)
     relpath_itemsets_csv = None
 
-    # Subdirectory i.e. 'web-form' / 'enketo' is inferred by the source  
-    # api_xlsform is called only by Web Form Preview and the view (upload.html) has only option to view Form in Enketo
-    permanent_dir = os.path.join(DJANGO_PERSISTENT_HOME, preview_target.value, dir_uuid)
+    permanent_dir = os.path.join(DJANGO_PERSISTENT_HOME, dir_uuid)
     if not (os.access(permanent_dir, os.F_OK)):
         os.makedirs(permanent_dir)
 
@@ -135,7 +122,7 @@ def index(request):
         form = UploadFileForm(request.POST, request.FILES)  # A form bound to the POST data
         if form.is_valid():  # All validation rules pass
 
-            conversion_result = convert_xlsform(request.FILES['file'], request.build_absolute_uri('./downloads/'), PreviewTarget.ENKETO)
+            conversion_result = convert_xlsform(request.FILES['file'], request.build_absolute_uri('./downloads/'))
 
             return render(request, 'upload.html', {
                 'form': UploadFileForm(),
@@ -168,16 +155,3 @@ def serve_file(request, path):
         append_cors_headers(request, response)
 
         return response
-
-@csrf_exempt
-def api_xlsform(request):
-    if request.method != 'POST':
-        return HttpResponseBadRequest()
-
-    conversion_result = convert_xlsform(request.FILES['file'],request.build_absolute_uri('/downloads/'), PreviewTarget.WEB_FORMS)
-
-    response = JsonResponse(conversion_result)
-    
-    append_cors_headers(request, response)
-
-    return response

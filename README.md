@@ -29,13 +29,10 @@ docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home
 
 The app is meant to be served on its own hostname. Every response carries `X-Frame-Options: DENY`, so other sites cannot embed it in an iframe.
 
-# CORS
-
-If you want to call `api/xlsform` from another application, please set the `DJANGO_CORS_ALLOWED_ORIGIN` environment variable. You can provide a comma-separated list of allowed origins, e.g. `https://example.org, http://localhost:5173`. The origin of `DJANGO_ENKETO_URL` is always allowed.
-
 # Enketo preview
 
-Set `DJANGO_ENKETO_URL` to an Enketo Express base URL (e.g. `https://enketo.example.org`) to show a "Preview in browser" button after conversion. It links to Enketo's `/preview?form=<XForm URL>`, which needs no API key. Enketo downloads the XForm from the user's browser, so this server must be reachable at the URL users see, and the Enketo origin is added to the CORS allowlist automatically. If unset, the button is hidden.
+Set `DJANGO_ENKETO_URL` to an Enketo Express base URL (e.g. `https://enketo.example.org`) to show a "Preview in browser" button after conversion. It links to Enketo's `/preview?form=<XForm URL>`, which needs no API key. Enketo downloads the XForm from the user's browser, so this server must be reachable at the URL users see, and XForm downloads allow the Enketo origin (and only that origin) via CORS. If unset, the button is hidden.
+
 # Branding, legal links and analytics
 
 These optional environment variables customize the page. Anything left unset is omitted.
