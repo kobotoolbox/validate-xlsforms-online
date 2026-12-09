@@ -129,3 +129,17 @@ TERMS_OF_SERVICE_URL = os.getenv('DJANGO_TERMS_OF_SERVICE_URL', '').strip()
 PRIVACY_POLICY_URL = os.getenv('DJANGO_PRIVACY_POLICY_URL', '').strip()
 # Cloudflare Web Analytics site token. The beacon script is only loaded when set.
 CLOUDFLARE_ANALYTICS_TOKEN = os.getenv('DJANGO_CLOUDFLARE_ANALYTICS_TOKEN', '').strip()
+
+# Storage for converted forms; see xlsform_app/storage.py. Set DJANGO_S3_BUCKET
+# to keep them in S3 behind expiring presigned URLs, or DJANGO_TMP_HOME to keep
+# them on local disk and serve them from /downloads/.
+S3_BUCKET = os.getenv('DJANGO_S3_BUCKET', '').strip()
+# Region of the bucket; falls back to AWS_REGION / AWS_DEFAULT_REGION.
+S3_REGION = os.getenv('DJANGO_S3_REGION', '').strip()
+# Lifetime of download and preview links, in seconds (default 24 hours). A link
+# also stops working when the credentials that signed it expire.
+S3_URL_EXPIRY = int(os.getenv('DJANGO_S3_URL_EXPIRY', '') or 24 * 60 * 60)
+TMP_HOME = os.getenv('DJANGO_TMP_HOME', '').strip()
+if not (S3_BUCKET or TMP_HOME):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('Set DJANGO_S3_BUCKET or DJANGO_TMP_HOME.')

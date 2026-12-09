@@ -10,7 +10,7 @@ XLSForm Online is a Django-based web application that uses pyxform to convert a 
 ```
 pip install --requirement requirements.txt
 export DJANGO_SECRET_KEY=<secret value>
-export DJANGO_TMP_HOME=<location for converted Forms>
+export DJANGO_TMP_HOME=<location for converted Forms>  # or DJANGO_S3_BUCKET, see Storage
 python3 manage.py runserver
 ```
 
@@ -22,6 +22,85 @@ export DJANGO_SECRET_KEY=<secret value>
 export DJANGO_TMP_HOME=<location for converted Forms>
 docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home -p 8000:8000 xlsform-online
 ```
+
+# Storage
+
+Uploaded forms are never kept: each upload is converted in a scratch directory that is deleted when the request finishes. Only the converted XForm (and `itemsets.csv`, for forms with external choices) is kept, for as long as its download and preview links need to work. There are two ways to keep them.
+
+## S3 (recommended)
+
+Set `DJANGO_S3_BUCKET`. Converted files are uploaded to the bucket and linked with presigned URLs, so the app keeps nothing on disk and can run as several instances.
+
+* `DJANGO_S3_BUCKET`: bucket name. Takes precedence over `DJANGO_TMP_HOME`.
+* `DJANGO_S3_REGION`: the bucket's region. Falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`.
+* `DJANGO_S3_URL_EXPIRY`: link lifetime in seconds; defaults to `86400` (24 hours).
+
+Credentials come from the usual AWS sources (instance profile, ECS task role, environment). A presigned URL signed with temporary credentials, such as an instance profile's or task role's, stops working when those credentials expire, even if `DJANGO_S3_URL_EXPIRY` has not passed. That can be well under 24 hours, which is fine for links people use right after converting.
+
+Set up the bucket with the AWS CLI:
+
+```sh
+BUCKET=xlsform-online-example
+REGION=eu-west-1
+ENKETO_ORIGIN=https://enketo.example.org   # scheme and host of DJANGO_ENKETO_URL
+
+# Create a private bucket. (In us-east-1, omit --create-bucket-configuration.)
+aws s3api create-bucket --bucket "$BUCKET" --region "$REGION" \
+    --create-bucket-configuration LocationConstraint="$REGION"
+aws s3api put-public-access-block --bucket "$BUCKET" \
+    --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+# Retention: delete converted forms after 1 day. S3 runs expiration once a
+# day, so objects can linger up to about a day longer, but their links have
+# already expired by then.
+aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" \
+    --lifecycle-configuration '{
+      "Rules": [{
+        "ID": "expire-converted-forms",
+        "Status": "Enabled",
+        "Filter": {"Prefix": ""},
+        "Expiration": {"Days": 1}
+      }]
+    }'
+
+# CORS: Enketo's preview fetches the XForm from the user's browser.
+aws s3api put-bucket-cors --bucket "$BUCKET" \
+    --cors-configuration "{
+      \"CORSRules\": [{
+        \"AllowedOrigins\": [\"$ENKETO_ORIGIN\"],
+        \"AllowedMethods\": [\"GET\", \"HEAD\"],
+        \"MaxAgeSeconds\": 3600
+      }]
+    }"
+```
+
+The app needs to upload objects and to sign links for reading them:
+
+```sh
+ROLE=xlsform-online   # the instance profile's or task's IAM role
+aws iam put-role-policy --role-name "$ROLE" --policy-name xlsform-online-s3 \
+    --policy-document "{
+      \"Version\": \"2012-10-17\",
+      \"Statement\": [{
+        \"Effect\": \"Allow\",
+        \"Action\": [\"s3:PutObject\", \"s3:GetObject\"],
+        \"Resource\": \"arn:aws:s3:::$BUCKET/*\"
+      }]
+    }"
+```
+
+If Enketo sends a Content Security Policy, its `connect-src` must allow `https://<bucket>.s3.<region>.amazonaws.com`.
+
+## Local disk
+
+Otherwise, set `DJANGO_TMP_HOME` to a directory. Converted files are written there and served from `/downloads/`. The app never deletes them, so run a cleanup job, for example hourly from cron to delete them after a day:
+
+```sh
+find /srv/django/tmp_home -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -rf {} +
+```
+
+Local disk only works for a single instance, because a file can only be downloaded from the instance that converted it.
 
 # Framing
 
