@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.venv
+.data
+/static
+__pycache__
+*.pyc
+run-local.sh
+deploy
