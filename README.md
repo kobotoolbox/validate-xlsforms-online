@@ -102,6 +102,12 @@ find /srv/django/tmp_home -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -
 
 Local disk only works for a single instance, because a file can only be downloaded from the instance that converted it.
 
+# Hostnames
+
+Set `DJANGO_ALLOWED_HOSTS` to the comma-separated hostnames the app is served as, e.g. `xlsform.example.org`. Download and preview links are built from the request's `Host` header, and requests for other hosts are refused. Defaults to `localhost,127.0.0.1,[::1]`.
+
+Behind a TLS-terminating proxy, links are only built with `https://` if gunicorn trusts the proxy's `X-Forwarded-Proto` header: set `FORWARDED_ALLOW_IPS` to the proxy's address (or `*` if nothing but the proxy can reach the app).
+
 # Framing
 
 The app is meant to be served on its own hostname. Every response carries `X-Frame-Options: DENY`, so other sites cannot embed it in an iframe.
