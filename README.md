@@ -25,6 +25,10 @@ export DJANGO_PERSISTENT_HOME=<location for permanent Forms>
 docker run -e DJANGO_SECRET_KEY=$DJANGO_SECRET_KEY -v $DJANGO_TMP_HOME:/tmp_home -v $DJANGO_PERSISTENT_HOME:/persistent_home -p 8000:8000 xlsform-online
 ```
 
+# Framing
+
+The app is meant to be served on its own hostname. Every response carries `X-Frame-Options: DENY`, so other sites cannot embed it in an iframe.
+
 # CORS
 
 If you want to call `api/xlsform` from another application, please set the `DJANGO_CORS_ALLOWED_ORIGIN` environment variable. You can provide a comma-separated list of allowed origins, e.g. `https://example.org, http://localhost:5173`. The origin of `DJANGO_ENKETO_URL` is always allowed.

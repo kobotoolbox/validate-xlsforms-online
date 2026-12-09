@@ -52,6 +52,11 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# This app is meant to be served on its own hostname, never embedded in another
+# site's iframe. Django's default is already DENY; set it explicitly so that
+# stays a deliberate choice.
+X_FRAME_OPTIONS = 'DENY'
+
 ROOT_URLCONF = 'xlsform_prj.urls'
 
 TEMPLATES = [

@@ -2,7 +2,6 @@
 from django.http import HttpResponse
 from django.http import JsonResponse
 from django.http import HttpResponseBadRequest
-from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
 from django import forms
@@ -131,7 +130,6 @@ def convert_xlsform(file, baseDownloadUrl, preview_target):
         'warnings': warnings
     }
 
-@xframe_options_exempt
 def index(request):
     if request.method == 'POST':  # If the form has been submitted...
         form = UploadFileForm(request.POST, request.FILES)  # A form bound to the POST data
@@ -156,7 +154,6 @@ def index(request):
         'form': form,
     })
 
-@xframe_options_exempt
 def serve_file(request, path):
     path = path.strip("/")
     path_segments = path.split("/")
