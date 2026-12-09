@@ -1,5 +1,5 @@
 # Create your views here.
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django import forms
 from django.conf import settings
@@ -147,6 +147,8 @@ def serve_file(request, path):
     path = path.strip("/")
     path_segments = path.split("/")
     if len(path_segments) == 2 and all(segment not in (".", "..", "") for segment in path_segments):
+        if not os.path.isfile(os.path.join(DJANGO_TMP_HOME, path)):
+            raise Http404()
         fo = codecs.open(os.path.join(DJANGO_TMP_HOME, path), mode='r', encoding='utf-8')
         data = fo.read()
         fo.close()
@@ -157,3 +159,4 @@ def serve_file(request, path):
         append_cors_headers(request, response)
 
         return response
+    raise Http404()
