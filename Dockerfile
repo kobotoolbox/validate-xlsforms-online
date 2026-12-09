@@ -5,7 +5,8 @@ RUN pip install --no-cache-dir -r requirements.txt
  
 FROM python:3.13.14-alpine AS runtime
 WORKDIR /usr/src/app
-RUN apk --update --no-cache add openjdk17-jre-headless
+# ODK Validate 2 needs Java 17 or newer; use the newest LTS release.
+RUN apk --update --no-cache add openjdk25-jre-headless
 COPY --from=build /usr/local /usr/local
 COPY . .
 RUN DJANGO_SECRET_KEY=collectstatic DJANGO_TMP_HOME=/tmp python manage.py collectstatic --noinput
