@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 
 if [ ! -f .env ]; then
-    echo "Copy .env.example to .env and set XLSFORM_HOST and ENKETO_HOST first." >&2
+    echo "Copy .env.example to .env and set VALIDATE_HOST and ENKETO_HOST first." >&2
     exit 1
 fi
 
@@ -30,7 +30,7 @@ fill S3_SECRET_ACCESS_KEY "$(hex 32)"
 set -a
 . ./.env
 set +a
-S3_BUCKET=${S3_BUCKET:-xlsform-files}
+S3_BUCKET=${S3_BUCKET:-files}
 
 garage() { docker compose exec -T -e RUST_LOG=warn garage /garage "$@"; }
 
@@ -50,14 +50,14 @@ if ! garage bucket info "$S3_BUCKET" >/dev/null 2>&1; then
 fi
 
 if ! garage key info "$S3_ACCESS_KEY_ID" >/dev/null 2>&1; then
-    garage key import --yes -n xlsform "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" >/dev/null
+    garage key import --yes -n validate "$S3_ACCESS_KEY_ID" "$S3_SECRET_ACCESS_KEY" >/dev/null
     echo "Imported the app's access key"
 fi
 # The app may read and write objects, but not change bucket settings.
 garage bucket allow --read --write "$S3_BUCKET" --key "$S3_ACCESS_KEY_ID" >/dev/null
 
 echo "Building the app and Caddy..."
-docker compose build xlsform caddy
+docker compose build validate caddy
 
 # Bucket CORS and lifecycle need an owner key, so use a temporary one.
 setup_key="GK$(hex 12)"
@@ -71,7 +71,7 @@ docker compose run --rm --no-deps -T \
     -e AWS_SECRET_ACCESS_KEY="$setup_secret" \
     -e ENKETO_ORIGIN="https://$ENKETO_HOST" \
     -e S3_RETENTION_DAYS="${S3_RETENTION_DAYS:-1}" \
-    xlsform python - <<'EOF'
+    validate python - <<'EOF'
 import os
 import boto3
 from botocore.config import Config
@@ -102,4 +102,4 @@ EOF
 echo "Starting the stack..."
 docker compose up -d
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
-echo "Validate XLSForms Online: https://$XLSFORM_HOST/"
+echo "Validate XLSForms Online: https://$VALIDATE_HOST/"

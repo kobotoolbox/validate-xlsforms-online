@@ -24,7 +24,7 @@
 	}
 }
 
-{$XLSFORM_HOST} {
+{$VALIDATE_HOST} {
 	import site
 
 	# Links to converted forms are presigned: the signature is the credential.
@@ -39,7 +39,7 @@
 	}
 
 	# Converted forms live in Garage and are linked with presigned URLs of the
-	# form https://{$XLSFORM_HOST}/{$S3_BUCKET}/<key>?X-Amz-.... Garage checks
+	# form https://{$VALIDATE_HOST}/{$S3_BUCKET}/<key>?X-Amz-.... Garage checks
 	# the signature (which covers this Host header) and answers CORS for
 	# Enketo. Only reads are let through; the app uploads to garage:3900.
 	@files path /{$S3_BUCKET}/*
@@ -77,7 +77,7 @@
 			}
 			# Read the whole upload before handing it to the app, so a slow
 			# upload does not occupy one of its few workers.
-			reverse_proxy xlsform:8000 {
+			reverse_proxy validate:8000 {
 				request_buffers {$MAX_BODY_SIZE}
 			}
 		}

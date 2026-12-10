@@ -41,7 +41,7 @@ Set `DJANGO_S3_BUCKET`. Converted files are uploaded to the bucket and linked wi
 * `DJANGO_S3_REGION`: the bucket's region. Falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`.
 * `DJANGO_S3_URL_EXPIRY`: link lifetime in seconds; defaults to `86400` (24 hours).
 * `DJANGO_S3_ENDPOINT_URL`: for S3-compatible servers such as Garage or MinIO, the endpoint the app uploads to, e.g. `http://garage:3900`. Path-style URLs are used when this is set.
-* `DJANGO_S3_PUBLIC_ENDPOINT_URL`: the endpoint browsers reach the same server at, if different, e.g. `https://xlsform.example.org`. Links are signed for this endpoint, so a reverse proxy in front of it must pass the `Host` header through unchanged.
+* `DJANGO_S3_PUBLIC_ENDPOINT_URL`: the endpoint browsers reach the same server at, if different, e.g. `https://validate.example.org`. Links are signed for this endpoint, so a reverse proxy in front of it must pass the `Host` header through unchanged.
 
 [`deploy/`](deploy/README.md) runs a complete single-machine stack with Garage, Enketo and Caddy.
 
@@ -111,7 +111,7 @@ Local disk only works for a single instance, because a file can only be download
 
 # Hostnames
 
-Set `DJANGO_ALLOWED_HOSTS` to the comma-separated hostnames the app is served as, e.g. `xlsform.example.org`. Download and preview links are built from the request's `Host` header, and requests for other hosts are refused. Defaults to `localhost,127.0.0.1,[::1]`.
+Set `DJANGO_ALLOWED_HOSTS` to the comma-separated hostnames the app is served as, e.g. `validate.example.org`. Download and preview links are built from the request's `Host` header, and requests for other hosts are refused. Defaults to `localhost,127.0.0.1,[::1]`.
 
 Put the app, and the Enketo that previews its forms, on a domain of their own: not a subdomain of a site that people log in to. Both show content that strangers upload. A page on `tool.example.org` can set cookies for all of `example.org`, and receives any cookies that `app.example.org` has scoped to `example.org`, so a flaw here would reach the sessions of the site next to it.
 

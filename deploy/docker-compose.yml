@@ -18,9 +18,9 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      XLSFORM_HOST: ${XLSFORM_HOST:?set XLSFORM_HOST in .env}
+      VALIDATE_HOST: ${VALIDATE_HOST:?set VALIDATE_HOST in .env}
       ENKETO_HOST: ${ENKETO_HOST:?set ENKETO_HOST in .env}
-      S3_BUCKET: ${S3_BUCKET:-xlsform-files}
+      S3_BUCKET: ${S3_BUCKET:-files}
       MAX_BODY_SIZE: ${MAX_BODY_SIZE:-10MB}
       RATE_LIMIT_EVENTS: ${RATE_LIMIT_EVENTS:-10}
       RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-1m}
@@ -40,24 +40,24 @@ services:
       - app
       - enketo
     depends_on:
-      - xlsform
+      - validate
       - enketo
       - garage
 
-  xlsform:
+  validate:
     <<: *hardening
     build: ..
     restart: unless-stopped
     init: true
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run setup.sh to generate secrets}
-      DJANGO_ALLOWED_HOSTS: ${XLSFORM_HOST}
+      DJANGO_ALLOWED_HOSTS: ${VALIDATE_HOST}
       DJANGO_ENKETO_URL: https://${ENKETO_HOST}
-      DJANGO_S3_BUCKET: ${S3_BUCKET:-xlsform-files}
+      DJANGO_S3_BUCKET: ${S3_BUCKET:-files}
       DJANGO_S3_REGION: garage
       DJANGO_S3_ENDPOINT_URL: http://garage:3900
       # Links go through Caddy, which proxies /<bucket>/ on this host to Garage.
-      DJANGO_S3_PUBLIC_ENDPOINT_URL: https://${XLSFORM_HOST}
+      DJANGO_S3_PUBLIC_ENDPOINT_URL: https://${VALIDATE_HOST}
       DJANGO_S3_URL_EXPIRY: ${S3_URL_EXPIRY:-86400}
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?run setup.sh to generate secrets}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?run setup.sh to generate secrets}
@@ -65,7 +65,7 @@ services:
       FORWARDED_ALLOW_IPS: "*"
       DJANGO_MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
       DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
-      WEB_CONCURRENCY: ${XLSFORM_WORKERS:-4}
+      WEB_CONCURRENCY: ${VALIDATE_WORKERS:-4}
       DJANGO_SITE_TITLE: ${DJANGO_SITE_TITLE:-}
       DJANGO_TERMS_OF_SERVICE_URL: ${DJANGO_TERMS_OF_SERVICE_URL:-}
       DJANGO_PRIVACY_POLICY_URL: ${DJANGO_PRIVACY_POLICY_URL:-}
@@ -77,7 +77,7 @@ services:
       - /tmp:size=512m,mode=1777
     cap_drop:
       - ALL
-    mem_limit: ${XLSFORM_MEM_LIMIT:-2g}
+    mem_limit: ${VALIDATE_MEM_LIMIT:-2g}
     pids_limit: 512
     networks:
       - app
@@ -94,20 +94,23 @@ services:
       # Only preview-by-URL (/preview?form=...) is used. The linked server and
       # API key are required settings; nothing here uses Enketo's API.
       ENKETO_LINKED_FORM_AND_DATA_SERVER_NAME: Validate XLSForms Online
-      ENKETO_LINKED_FORM_AND_DATA_SERVER_SERVER_URL: ${XLSFORM_HOST}
+      ENKETO_LINKED_FORM_AND_DATA_SERVER_SERVER_URL: ${VALIDATE_HOST}
       ENKETO_LINKED_FORM_AND_DATA_SERVER_API_KEY: ${ENKETO_API_KEY:?run setup.sh to generate secrets}
       ENKETO_ENCRYPTION_KEY: ${ENKETO_ENCRYPTION_KEY:?run setup.sh to generate secrets}
       ENKETO_LESS_SECURE_ENCRYPTION_KEY: ${ENKETO_LESS_SECURE_ENCRYPTION_KEY:?run setup.sh to generate secrets}
       # Enketo defaults to one worker per CPU; previews need few.
       ENKETO_MAX_PROCESSES: ${ENKETO_MAX_PROCESSES:-2}
-      ENKETO_REDIS_MAIN_URL: redis://redis-main:6379
-      ENKETO_REDIS_CACHE_URL: redis://redis-cache:6379
-      # Enketo's default policy plus connect-src for fetching XForms from this
-      # stack's XLSForm host, and img-src for the default OpenStreetMap tiles.
+      # One Redis, two databases. Previews by URL are transformed in the
+      # browser, so Enketo writes to neither: survey records (main) are only
+      # created through its API, and the form cache only fills for those.
+      ENKETO_REDIS_MAIN_URL: redis://redis:6379/0
+      ENKETO_REDIS_CACHE_URL: redis://redis:6379/1
+      # Enketo's default policy plus connect-src for fetching XForms from
+      # this stack's app hostname, and img-src for the default OpenStreetMap tiles.
       ENKETO_CSP_ENABLED: "true"
       ENKETO_CSP_VALUE: >-
         default-src 'self' blob:;
-        connect-src 'self' blob: https://${XLSFORM_HOST};
+        connect-src 'self' blob: https://${VALIDATE_HOST};
         script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:;
         style-src 'self' 'unsafe-inline' data:;
         img-src 'self' data: blob: https://tile.openstreetmap.org
@@ -117,26 +120,16 @@ services:
       - enketo
       - enketo-redis
     depends_on:
-      - redis-main
-      - redis-cache
+      - redis
 
-  redis-main:
+  redis:
     <<: *hardening
     image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_main:/data
-    mem_limit: 256m
-    networks:
-      - enketo-redis
-
-  redis-cache:
-    <<: *hardening
-    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-    restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
-    mem_limit: 256m
+    # Enketo needs a Redis to start, but stores nothing in it here (see
+    # ENKETO_REDIS_MAIN_URL above), so there is nothing to persist.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb"]
+    mem_limit: 64m
     networks:
       - enketo-redis
 
@@ -177,6 +170,5 @@ networks:
 volumes:
   caddy_data:
   caddy_config:
-  redis_main:
   garage_meta:
   garage_data:
