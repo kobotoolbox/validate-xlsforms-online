@@ -95,12 +95,12 @@ class UploadLimitTests(TmpHomeTestCase):
     def test_storage_failure_is_logged_not_shown(self):
         if not HAVE_JAVA:
             self.skipTest('needs Java')
-        failure = RuntimeError('bucket xlsform-files is full')
+        failure = RuntimeError('bucket files is full')
         with mock.patch.object(views.storage, 'publish', side_effect=failure):
             with self.assertLogs('xlsform_app.views', 'ERROR'):
                 response = self.upload('form.xml', XFORM % (b'', b'label'))
         self.assertContains(response, 'could not be stored')
-        self.assertNotContains(response, 'xlsform-files')
+        self.assertNotContains(response, 'bucket files')
         self.assertNotContains(response, 'Download XForm')
 
 

@@ -71,7 +71,7 @@ To use an existing Enketo instead, remove the `enketo` and `redis` services and 
 
 ```sh
 docker compose ps                        # status
-docker compose logs -f validate # logs for one service
+docker compose logs -f validate          # logs for one service
 ./setup.sh                               # after an update: rebuild the app and Caddy, and restart
 docker compose down                      # stop (data volumes are kept)
 ```
