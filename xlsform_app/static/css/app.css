@@ -1,15 +1,6 @@
 .keepformatting {
 	white-space: pre-wrap;
 }
-.footer {
-	margin-top: 20px;
-	font-size: 13px;
-	color: #777;
-	text-align: center;
-}
-.footer a {
-	text-decoration: underline;
-}
 .progress .bar-full {
 	width: 100%;
 }
@@ -74,11 +65,29 @@ body, p, label, input, button, select, textarea, .btn {
 		padding-top: 20px;
 	}
 }
-.powered-by {
-	margin: 8px 0 0;
+/* Legal links on the left, "Powered by" on the right; they stack when the
+   line is too narrow for both. */
+.site-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0 24px;
+	margin-top: 8px;
+}
+.site-footer p {
+	margin: 0;
 	font-size: 13px;
 	line-height: 25px;
-	text-align: right;
+	/* #666 keeps 4.5:1 contrast on the grey page; #777 would not. */
+	color: #666;
+}
+.legal a {
+	text-decoration: underline;
+}
+.site-footer .powered-by {
+	margin-left: auto;
+	white-space: nowrap;
 }
 .powered-by img {
 	height: 18px;

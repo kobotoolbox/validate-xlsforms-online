@@ -52,13 +52,15 @@
 </div>
 </main>
 
-<p class="powered-by">Powered by <a href="https://www.kobotoolbox.org/" target="_blank"><img src="/static/img/kobotoolbox.svg" alt="KoboToolbox" width="90" height="18"></a></p>
-{% if terms_of_service_url or privacy_policy_url %}
-<p class="footer">By using this web app, you agree to our
-	{% if terms_of_service_url %}<a href="{{ terms_of_service_url }}" target="_blank">Terms of Service</a>{% endif %}
-	{% if terms_of_service_url and privacy_policy_url %}and{% endif %}
-	{% if privacy_policy_url %}<a href="{{ privacy_policy_url }}" target="_blank">Privacy Policy</a>{% endif %}.</p>
-{% endif %}
+<footer class="site-footer">
+	{% if terms_of_service_url or privacy_policy_url %}
+	<p class="legal">By using this web app, you agree to our
+		{% if terms_of_service_url %}<a href="{{ terms_of_service_url }}" target="_blank">Terms of Service</a>{% endif %}
+		{% if terms_of_service_url and privacy_policy_url %}and{% endif %}
+		{% if privacy_policy_url %}<a href="{{ privacy_policy_url }}" target="_blank">Privacy Policy</a>{% endif %}</p>
+	{% endif %}
+	<p class="powered-by">Powered by <a href="https://www.kobotoolbox.org/" target="_blank"><img src="/static/img/kobotoolbox.svg" alt="KoboToolbox" width="90" height="18"></a></p>
+</footer>
 </div>
 {% if cloudflare_beacon %}
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{{ cloudflare_beacon }}"></script>
