@@ -56,8 +56,8 @@ fi
 # The app may read and write objects, but not change bucket settings.
 garage bucket allow --read --write "$S3_BUCKET" --key "$S3_ACCESS_KEY_ID" >/dev/null
 
-echo "Building the app..."
-docker compose build xlsform
+echo "Building the app and Caddy..."
+docker compose build xlsform caddy
 
 # Bucket CORS and lifecycle need an owner key, so use a temporary one.
 setup_key="GK$(hex 12)"

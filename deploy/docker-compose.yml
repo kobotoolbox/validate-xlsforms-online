@@ -2,9 +2,16 @@
 # storage for converted forms), behind Caddy (TLS). See README.md.
 name: validate-xlsforms-online
 
+# No new privileges for any container, even through setuid programs.
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+
 services:
   caddy:
-    image: caddy:2
+    <<: *hardening
+    # Caddy with the rate limiting module; see caddy/Dockerfile.
+    build: ./caddy
     restart: unless-stopped
     ports:
       - "80:80"
@@ -14,16 +21,31 @@ services:
       XLSFORM_HOST: ${XLSFORM_HOST:?set XLSFORM_HOST in .env}
       ENKETO_HOST: ${ENKETO_HOST:?set ENKETO_HOST in .env}
       S3_BUCKET: ${S3_BUCKET:-xlsform-files}
+      MAX_BODY_SIZE: ${MAX_BODY_SIZE:-10MB}
+      RATE_LIMIT_EVENTS: ${RATE_LIMIT_EVENTS:-10}
+      RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-1m}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    mem_limit: 512m
+    pids_limit: 512
+    # The only service that can reach, or be reached from, the internet.
+    networks:
+      - public
+      - app
+      - enketo
     depends_on:
       - xlsform
       - enketo
       - garage
 
   xlsform:
+    <<: *hardening
     build: ..
     restart: unless-stopped
     init: true
@@ -41,15 +63,32 @@ services:
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?run setup.sh to generate secrets}
       # Only Caddy can reach the app, so trust its X-Forwarded-Proto.
       FORWARDED_ALLOW_IPS: "*"
+      DJANGO_MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
+      WEB_CONCURRENCY: ${XLSFORM_WORKERS:-4}
       DJANGO_SITE_TITLE: ${DJANGO_SITE_TITLE:-}
       DJANGO_TERMS_OF_SERVICE_URL: ${DJANGO_TERMS_OF_SERVICE_URL:-}
       DJANGO_PRIVACY_POLICY_URL: ${DJANGO_PRIVACY_POLICY_URL:-}
       DJANGO_CLOUDFLARE_ANALYTICS_TOKEN: ${DJANGO_CLOUDFLARE_ANALYTICS_TOKEN:-}
+    # The app converts untrusted files: no privileges, a read-only filesystem
+    # apart from scratch space, and a ceiling on memory and processes.
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop:
+      - ALL
+    mem_limit: ${XLSFORM_MEM_LIMIT:-2g}
+    pids_limit: 512
+    networks:
+      - app
     depends_on:
       - garage
 
   enketo:
-    image: ${ENKETO_IMAGE:-ghcr.io/kobotoolbox/ee-extra-widgets:latest}
+    <<: *hardening
+    # Pinned to the build that was "latest" when this was written. To update,
+    # change the digest (docker buildx imagetools inspect <image>:latest).
+    image: ${ENKETO_IMAGE:-ghcr.io/kobotoolbox/ee-extra-widgets:latest@sha256:9175b9047e3dfa26de907489aa08be29c5df1da90e5be93ff5c38f453188338e}
     restart: unless-stopped
     environment:
       # Only preview-by-URL (/preview?form=...) is used. The linked server and
@@ -72,24 +111,38 @@ services:
         script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:;
         style-src 'self' 'unsafe-inline' data:;
         img-src 'self' data: blob: https://tile.openstreetmap.org
+    mem_limit: ${ENKETO_MEM_LIMIT:-1g}
+    pids_limit: 512
+    networks:
+      - enketo
+      - enketo-redis
     depends_on:
       - redis-main
       - redis-cache
 
   redis-main:
-    image: redis:7-alpine
+    <<: *hardening
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_main:/data
+    mem_limit: 256m
+    networks:
+      - enketo-redis
 
   redis-cache:
-    image: redis:7-alpine
+    <<: *hardening
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 256m
+    networks:
+      - enketo-redis
 
   garage:
-    image: dxflrs/garage:v2.6.0
+    <<: *hardening
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     restart: unless-stopped
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?run setup.sh to generate secrets}
@@ -98,11 +151,28 @@ services:
       - ./garage.toml:/etc/garage.toml:ro
       - garage_meta:/var/lib/garage/meta
       - garage_data:/var/lib/garage/data
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    networks:
+      - app
     healthcheck:
       test: ["CMD", "/garage", "status"]
       interval: 10s
       timeout: 5s
       retries: 10
+
+# Only Caddy is on a network with a route to the internet. The others are
+# internal: their containers can reach each other and nothing else. Enketo and
+# its databases are kept apart from the app and storage.
+networks:
+  public:
+  app:
+    internal: true
+  enketo:
+    internal: true
+  enketo-redis:
+    internal: true
 
 volumes:
   caddy_data:

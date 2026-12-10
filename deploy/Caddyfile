@@ -2,13 +2,54 @@
 # pointing here, Caddy obtains certificates automatically; *.localhost
 # hostnames get certificates from Caddy's own local CA.
 
+{
+	servers {
+		# Slow clients may not hold connections open.
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 2m
+		}
+		# Behind another proxy or CDN, name it here so that rate limits and
+		# logs use the visitor's address instead of the proxy's, e.g.:
+		# trusted_proxies static 173.245.48.0/20 103.21.244.0/22
+	}
+}
+
+(site) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+		-Via
+	}
+}
+
 {$XLSFORM_HOST} {
+	import site
+
+	# Links to converted forms are presigned: the signature is the credential.
+	log {
+		format filter {
+			request>uri query {
+				replace X-Amz-Signature REDACTED
+			}
+			request>headers>Referer delete
+			request>headers>Cookie delete
+		}
+	}
+
 	# Converted forms live in Garage and are linked with presigned URLs of the
 	# form https://{$XLSFORM_HOST}/{$S3_BUCKET}/<key>?X-Amz-.... Garage checks
 	# the signature (which covers this Host header) and answers CORS for
 	# Enketo. Only reads are let through; the app uploads to garage:3900.
 	@files path /{$S3_BUCKET}/*
 	handle @files {
+		# These files hold whatever was uploaded and share the app's origin, so
+		# a browser must download them, never render them as a page.
+		header {
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "sandbox; default-src 'none'"
+		}
 		@read method GET HEAD OPTIONS
 		handle @read {
 			reverse_proxy garage:3900
@@ -17,10 +58,50 @@
 	}
 
 	handle {
-		reverse_proxy xlsform:8000
+		route {
+			# Conversions are expensive; limit how many each visitor may start.
+			rate_limit {
+				zone conversions {
+					match {
+						method POST
+					}
+					key {client_ip}
+					events {$RATE_LIMIT_EVENTS}
+					window {$RATE_LIMIT_WINDOW}
+				}
+			}
+			# The app refuses uploads over its own, smaller limit with a
+			# message; this is the hard ceiling.
+			request_body {
+				max_size {$MAX_BODY_SIZE}
+			}
+			# Read the whole upload before handing it to the app, so a slow
+			# upload does not occupy one of its few workers.
+			reverse_proxy xlsform:8000 {
+				request_buffers {$MAX_BODY_SIZE}
+			}
+		}
 	}
 }
 
 {$ENKETO_HOST} {
+	import site
+
+	# A preview's address carries the presigned link of the form it shows.
+	log {
+		format filter {
+			request>uri query {
+				replace form REDACTED
+			}
+			request>headers>Referer delete
+			request>headers>Cookie delete
+		}
+	}
+
+	# Only preview-by-URL is used, and it runs in the browser. Enketo's
+	# submission endpoints and API are not needed, so they are not reachable.
+	@unused path /submission /submission/* /api /api/*
+	respond @unused 404
+
 	reverse_proxy enketo:8005
 }
