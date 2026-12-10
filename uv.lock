@@ -203,6 +203,7 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "boto3" },
+    { name = "defusedxml" },
     { name = "django" },
     { name = "gunicorn" },
     { name = "pyxform" },
@@ -212,6 +213,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "boto3", specifier = "==1.44.21" },
+    { name = "defusedxml", specifier = "==0.7.1" },
     { name = "django", specifier = "==5.2.20" },
     { name = "gunicorn", specifier = "==23.0.0" },
     { name = "pyxform", specifier = "==5.0.0" },

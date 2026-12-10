@@ -6,10 +6,13 @@ Two backends:
   with presigned URLs that expire after DJANGO_S3_URL_EXPIRY seconds. A
   bucket lifecycle rule deletes the objects; see the README.
 - Local (otherwise): files are copied under DJANGO_TMP_HOME and served by
-  the app's /downloads/ view. Something outside the app must delete them.
+  the app's /downloads/ view. Each upload first deletes the files that are
+  older than DJANGO_TMP_RETENTION seconds.
 """
 import os
+import re
 import shutil
+import time
 import uuid
 from functools import cache
 from urllib.parse import quote
@@ -39,7 +42,29 @@ def publish(request, paths):
     return _publish_local(request, directory, paths)
 
 
+def _prune_local():
+    """Delete converted forms older than TMP_RETENTION.
+
+    Only directories this module made (named with 32 hex digits) are touched,
+    so nothing else is lost if DJANGO_TMP_HOME points at a shared directory.
+    """
+    cutoff = time.time() - settings.TMP_RETENTION
+    try:
+        entries = list(os.scandir(settings.TMP_HOME))
+    except OSError:
+        return
+    for entry in entries:
+        try:
+            if (re.fullmatch('[0-9a-f]{32}', entry.name)
+                    and entry.is_dir(follow_symlinks=False)
+                    and entry.stat(follow_symlinks=False).st_mtime < cutoff):
+                shutil.rmtree(entry.path, ignore_errors=True)
+        except OSError:
+            pass  # Another worker deleted it first.
+
+
 def _publish_local(request, directory, paths):
+    _prune_local()
     destination = os.path.join(settings.TMP_HOME, directory)
     os.makedirs(destination)
     base_url = request.build_absolute_uri('./downloads/') + directory + '/'

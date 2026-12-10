@@ -50,8 +50,21 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    # Must come after CsrfViewMiddleware; see the class.
+    'xlsform_app.middleware.UploadSizeLimitMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Upload limits. Converting a form costs far more memory and time than its
+# size suggests, so these are deliberately small.
+# Largest upload accepted, in megabytes.
+MAX_UPLOAD_SIZE = int(float(os.getenv('DJANGO_MAX_UPLOAD_MB', '') or 5) * 1024 * 1024)
+# Largest total size of an .xlsx file's contents once unzipped, in megabytes.
+MAX_UNCOMPRESSED_SIZE = int(float(os.getenv('DJANGO_MAX_UNCOMPRESSED_MB', '') or 50) * 1024 * 1024)
+# One file per request, and no other large fields.
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10
+DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
 
 # This app is meant to be served on its own hostname, never embedded in another
 # site's iframe. Django's default is already DENY; set it explicitly so that
@@ -95,7 +108,7 @@ LOGGING = {
     },
     "root": {
         "handlers": ["console"],
-        "level": os.getenv("DJANGO_LOG_LEVEL", "ERROR"),
+        "level": os.getenv("DJANGO_LOG_LEVEL", "WARNING"),
     },
 }
 
@@ -151,6 +164,8 @@ S3_PUBLIC_ENDPOINT_URL = os.getenv('DJANGO_S3_PUBLIC_ENDPOINT_URL', '').strip()
 # also stops working when the credentials that signed it expire.
 S3_URL_EXPIRY = int(os.getenv('DJANGO_S3_URL_EXPIRY', '') or 24 * 60 * 60)
 TMP_HOME = os.getenv('DJANGO_TMP_HOME', '').strip()
+# How long converted forms are kept on local disk, in seconds (default 24 hours).
+TMP_RETENTION = int(os.getenv('DJANGO_TMP_RETENTION', '') or 24 * 60 * 60)
 if not (S3_BUCKET or TMP_HOME):
     from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured('Set DJANGO_S3_BUCKET or DJANGO_TMP_HOME.')
