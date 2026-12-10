@@ -1,6 +1,9 @@
 # Overview
 Validate XLSForms Online is a Django-based web application that uses pyxform to convert an XLSForm to an ODK XForm, checks it with ODK Validate, and shows a preview of the form in Enketo Express.
 
+# Run in production
+[`deploy/`](deploy/README.md) runs the complete stack (the app, Enketo, Garage for storage, and Caddy for TLS) on a single machine with Docker Compose. Start there unless you are integrating the app into your own infrastructure, in which case the rest of this file describes each piece.
+
 # Run locally
 
 ## Install requirements
