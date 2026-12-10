@@ -2,6 +2,9 @@
 	white-space: pre-wrap;
 }
 .footer {
+	margin-top: 20px;
+	font-size: 13px;
+	color: #777;
 	text-align: center;
 }
 .footer a {
@@ -9,4 +12,82 @@
 }
 .progress .bar-full {
 	width: 100%;
+}
+
+/* Page layout, after Enketo's: a centered white box on a light grey page. */
+body {
+	background-color: #f0f0f0;
+	color: #333;
+}
+/* Bootstrap 2 sets a 13px font on these directly; Enketo uses 15px. */
+body, p, label, input, button, select, textarea, .btn {
+	font-family: "Open Sans", OpenSans, Arial, sans-serif;
+	font-size: 15px;
+	line-height: 22px;
+}
+/* Bootstrap 2 embosses text in alerts and buttons, which blurs it. */
+.alert, .btn {
+	text-shadow: none;
+}
+.alert {
+	padding: 12px 16px;
+}
+/* Bootstrap 2's alert text is too pale to read comfortably (as low as 2.5:1);
+   these are Bootstrap 3's, each at least 4.5:1 on its background. */
+.alert { color: #8a6d3b; }
+.alert-error { color: #a94442; }
+.alert-success { color: #3c763d; }
+.alert-info { color: #31708f; }
+.btn {
+	padding: 6px 14px;
+}
+.paper input[type=file] {
+	width: auto;
+	height: auto;
+}
+.page {
+	max-width: 720px;
+	margin: 0 auto;
+	padding: 0 16px 40px;
+}
+.site-header h1 {
+	margin: 0;
+	padding: 40px 0 16px;
+	font-size: 24px;
+	line-height: 30px;
+	font-weight: normal;
+}
+.site-header h1 a {
+	color: #333;
+	text-decoration: none;
+}
+.paper {
+	display: block;
+	background-color: #fff;
+	border: 7px solid #ddd;
+	border-radius: 7px;
+	/* Less at the bottom: the last alert brings its own margin. */
+	padding: 16px 16px 0;
+}
+@media (max-width: 600px) {
+	.site-header h1 {
+		padding-top: 20px;
+	}
+}
+.powered-by {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 25px;
+	text-align: right;
+}
+.powered-by img {
+	height: 18px;
+	width: auto;
+	margin-bottom: 3px;
+	vertical-align: middle;
+}
+/* Keep buttons apart when they wrap onto several lines. */
+.paper .alert .btn {
+	margin-top: 2px;
+	margin-bottom: 2px;
 }
