@@ -8,3 +8,7 @@ __pycache__
 *.pyc
 run-local.sh
 deploy
+db.sqlite3
+.dockerignore
+Dockerfile
+docker-compose.yml

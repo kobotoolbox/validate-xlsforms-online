@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs ODK Validate's JVM with safer settings. It is installed ahead of the
+# real java on PATH, because pyxform runs plain "java" with fixed arguments.
+#
+# - No external DTDs, entities or schemas: the usual precaution for an XML
+#   parser that reads documents from strangers. XForms use none of them.
+# - A fixed heap ceiling, so one validation cannot take the container's memory.
+exec /usr/bin/java \
+    -Djavax.xml.accessExternalDTD= \
+    -Djavax.xml.accessExternalSchema= \
+    -Djavax.xml.accessExternalStylesheet= \
+    "-Xmx${JAVA_MAX_HEAP:-384m}" \
+    "$@"

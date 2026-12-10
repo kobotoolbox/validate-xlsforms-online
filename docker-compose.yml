@@ -9,6 +9,18 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
+      # Must be writable by the image's user: chown 10001 /srv/django/tmp_home
       - /srv/django/tmp_home:/srv/django/tmp_home
     restart: always
     init: true
+    # The app converts untrusted files: no privileges, a read-only filesystem
+    # apart from scratch space, and a ceiling on memory and processes.
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    pids_limit: 512
