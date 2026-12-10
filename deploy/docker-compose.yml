@@ -88,7 +88,7 @@ services:
     <<: *hardening
     # Pinned to the build that was "latest" when this was written. To update,
     # change the digest (docker buildx imagetools inspect <image>:latest).
-    image: ${ENKETO_IMAGE:-ghcr.io/kobotoolbox/ee-extra-widgets:latest@sha256:9175b9047e3dfa26de907489aa08be29c5df1da90e5be93ff5c38f453188338e}
+    image: ${ENKETO_IMAGE:-ghcr.io/kobotoolbox/ee-extra-widgets:latest@sha256:d39706cb18d1509d5075b452ec2a22cb85c3bf0189312ed485cbd8174460daa3}
     restart: unless-stopped
     environment:
       # Only preview-by-URL (/preview?form=...) is used. The linked server and
