@@ -104,6 +104,23 @@ class UploadLimitTests(TmpHomeTestCase):
         self.assertNotContains(response, 'Download XForm')
 
 
+class ResponseHeaderTests(TmpHomeTestCase):
+    def test_page_headers(self):
+        response = self.client.get('/', secure=True)
+        csp = response['Content-Security-Policy']
+        self.assertIn("default-src 'none'", csp)
+        self.assertIn("script-src 'self';", csp)
+        self.assertNotIn('unsafe-inline', csp)
+        self.assertEqual(response['X-Frame-Options'], 'DENY')
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+        self.assertIn('max-age=', response['Strict-Transport-Security'])
+        self.assertTrue(response.cookies['csrftoken']['secure'])
+        # Nothing inline for the policy to block.
+        self.assertNotContains(response, '<style')
+        self.assertNotContains(response, 'style=')
+        self.assertNotRegex(response.content.decode(), r'<script(?![^>]*\bsrc=)')
+
+
 class LocalRetentionTests(TmpHomeTestCase):
     def test_old_conversions_are_pruned(self):
         old = os.path.join(self.tmp_home, 'a' * 32)

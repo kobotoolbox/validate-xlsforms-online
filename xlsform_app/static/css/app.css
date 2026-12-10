@@ -1,0 +1,12 @@
+.keepformatting {
+	white-space: pre-wrap;
+}
+.footer {
+	text-align: center;
+}
+.footer a {
+	text-decoration: underline;
+}
+.progress .bar-full {
+	width: 100%;
+}

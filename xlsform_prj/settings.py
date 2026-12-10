@@ -53,7 +53,16 @@ MIDDLEWARE = [
     # Must come after CsrfViewMiddleware; see the class.
     'xlsform_app.middleware.UploadSizeLimitMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'xlsform_app.middleware.ContentSecurityPolicyMiddleware',
 ]
+
+# The app is served over HTTPS, behind a proxy that terminates TLS. Set
+# DJANGO_HTTPS=false only to run it over plain HTTP, e.g. for local development.
+HTTPS = os.getenv('DJANGO_HTTPS', 'true').strip().lower() not in ('false', '0', 'no')
+CSRF_COOKIE_SECURE = HTTPS
+# Only ever sent on HTTPS responses. Not extended to subdomains, which belong
+# to whoever deploys this.
+SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60 if HTTPS else 0
 
 # Upload limits. Converting a form costs far more memory and time than its
 # size suggests, so these are deliberately small.
@@ -149,6 +158,24 @@ TERMS_OF_SERVICE_URL = os.getenv('DJANGO_TERMS_OF_SERVICE_URL', '').strip()
 PRIVACY_POLICY_URL = os.getenv('DJANGO_PRIVACY_POLICY_URL', '').strip()
 # Cloudflare Web Analytics site token. The beacon script is only loaded when set.
 CLOUDFLARE_ANALYTICS_TOKEN = os.getenv('DJANGO_CLOUDFLARE_ANALYTICS_TOKEN', '').strip()
+
+# Content-Security-Policy for the app's own pages: its own stylesheet, script
+# and images, and nothing inline. Converted files get a stricter one.
+_script_src = "'self'"
+_connect_src = "'none'"
+if CLOUDFLARE_ANALYTICS_TOKEN:
+    _script_src += ' https://static.cloudflareinsights.com'
+    _connect_src = 'https://cloudflareinsights.com'
+CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; "
+    f"script-src {_script_src}; "
+    "style-src 'self'; "
+    "img-src 'self'; "
+    f"connect-src {_connect_src}; "
+    "form-action 'self'; "
+    "base-uri 'none'; "
+    "frame-ancestors 'none'"
+)
 
 # Storage for converted forms; see xlsform_app/storage.py. Set DJANGO_S3_BUCKET
 # to keep them in S3 behind expiring presigned URLs, or DJANGO_TMP_HOME to keep
