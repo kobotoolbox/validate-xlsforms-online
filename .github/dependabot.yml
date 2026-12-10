@@ -1,0 +1,22 @@
+# Everything here is pinned (Python packages by hash, images by digest, actions
+# by commit), so updates arrive as pull requests to review.
+version: 2
+updates:
+    - package-ecosystem: uv
+      directory: /
+      schedule:
+          interval: weekly
+    - package-ecosystem: docker
+      directories:
+          - /
+          - /deploy/caddy
+      schedule:
+          interval: weekly
+    - package-ecosystem: docker-compose
+      directory: /deploy
+      schedule:
+          interval: weekly
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
